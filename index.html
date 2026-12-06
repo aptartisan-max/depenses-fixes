@@ -715,6 +715,7 @@ async function pull() {
   try {
     const r = await fetch(syncUrl + (syncUrl.includes('?') ? '&' : '?') + 't=' + Date.now());
     const j = await r.json();
+    if (j && j.ok === false) throw new Error(j.error || 'accès refusé');
     const remote = j.data;
     if (!remote || !Array.isArray(remote.items)) {
       // Tableau encore vide : on y envoie les données de cet appareil (sauf si ce sont les données d'exemple)
@@ -843,7 +844,7 @@ function overrideFor(y, m, itemId) {
   return monthData(y, m)[itemId] || {};
 }
 
-const fmt = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = n => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const monthFmt = (y, m) => new Date(y, m, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
 /* ---------- Rendu ---------- */
@@ -897,7 +898,7 @@ function render() {
 
     const chip = document.createElement('div');
     chip.className = 'chip' + (activeCatFilter && activeCatFilter !== cat ? ' off' : '');
-    chip.innerHTML = `<span class="dot" style="background:${colorForCat(cat)}"></span>${cat} <span class="amt">${fmt(catTotals[cat])} €</span>`;
+    chip.innerHTML = `<span class="dot" style="background:${colorForCat(cat)}"></span>${escapeHtml(cat)} <span class="amt">${fmt(catTotals[cat])} €</span>`;
     chip.addEventListener('click', () => { activeCatFilter = activeCatFilter === cat ? null : cat; render(); });
     legend.appendChild(chip);
   });
@@ -928,17 +929,17 @@ function render() {
 
     row.innerHTML = `
       ${it === nextItem ? '<span class="next-tag">Prochain</span>' : ''}
-      <button class="paid-toggle" title="Marquer comme payé" data-action="paid" data-id="${it.id}">${ov.paid ? '✓' : ''}</button>
-      <div class="daybadge" style="background:${colorForCat(it.cat)}">${it.day}</div>
+      <button class="paid-toggle" title="Marquer comme payé" data-action="paid" data-id="${escapeHtml(it.id)}">${ov.paid ? '✓' : ''}</button>
+      <div class="daybadge" style="background:${colorForCat(it.cat)}">${escapeHtml(it.day)}</div>
       <div class="item-body">
         <p class="item-name">${escapeHtml(it.name)}</p>
         <p class="item-cat">${escapeHtml(it.cat)}${typeof ov.amount === 'number' ? ' &middot; <span class="overridden">montant modifié</span>' : ''}${it.endMonth === viewKey ? ' &middot; <span class="overridden">résilié — dernier prélèvement</span>' : ''}</p>
       </div>
       <div class="item-amount">${fmt(amt)}&nbsp;€</div>
       <div class="item-actions">
-        <button class="icon-btn" title="Modifier le montant ce mois-ci" data-action="override" data-id="${it.id}">✎</button>
-        <button class="icon-btn" title="${ov.skipped ? 'Réactiver ce mois-ci' : 'Ignorer ce mois-ci'}" data-action="skip" data-id="${it.id}">${ov.skipped ? '⟲' : '⊘'}</button>
-        <button class="icon-btn" title="Modifier la dépense" data-action="edit" data-id="${it.id}">⚙</button>
+        <button class="icon-btn" title="Modifier le montant ce mois-ci" data-action="override" data-id="${escapeHtml(it.id)}">✎</button>
+        <button class="icon-btn" title="${ov.skipped ? 'Réactiver ce mois-ci' : 'Ignorer ce mois-ci'}" data-action="skip" data-id="${escapeHtml(it.id)}">${ov.skipped ? '⟲' : '⊘'}</button>
+        <button class="icon-btn" title="Modifier la dépense" data-action="edit" data-id="${escapeHtml(it.id)}">⚙</button>
       </div>
     `;
     timeline.appendChild(row);
